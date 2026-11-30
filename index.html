@@ -1650,15 +1650,78 @@ fbq('track', 'ViewContent', {content_name: 'Mentoria Premier Brand Sports'});
 
 
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  document.querySelectorAll('form').forEach(function(form) {
-    form.addEventListener('submit', function() {
-      if (window.fbq) { fbq('track', 'Lead', {content_name: 'Mentoria Premier Brand Sports'}); }
-    });
-  });
-});
-</script>
+    <!-- FUNIL DE RASTREAMENTO DO META PIXEL (LEAD + SCROLL DEPTH + SEÇÃO DO FORMULÁRIO) -->
+    <script>
+    (function() {
+        // 1. Rastreamento oficial de Lead no envio do formulário
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('form').forEach(function(form) {
+                form.addEventListener('submit', function() {
+                    if (typeof fbq === 'function') {
+                        fbq('track', 'Lead', {
+                            content_name: 'Mentoria Premier Brand Sports',
+                            status: 'sucesso'
+                        });
+                        console.log('🎯 [Pixel Funil] Disparou: Lead');
+                    }
+                });
+            });
+        });
+
+        // 2. Rastreamento de Profundidade de Leitura (Scroll Depth: 10%, 25%, 50%, 75%, 90%)
+        const milestones = [10, 25, 50, 75, 90];
+        const reached = {};
+
+        function checkScroll() {
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+            const winHeight = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight;
+            const docHeight = Math.max(
+                document.body.scrollHeight, document.documentElement.scrollHeight,
+                document.body.offsetHeight, document.documentElement.offsetHeight,
+                document.body.clientHeight, document.documentElement.clientHeight
+            );
+            const totalScrollable = docHeight - winHeight;
+            if (totalScrollable <= 0) return;
+            const percent = Math.min(100, Math.round((scrollTop / totalScrollable) * 100));
+
+            milestones.forEach(function(m) {
+                if (!reached[m] && percent >= m) {
+                    reached[m] = true;
+                    if (typeof fbq === 'function') {
+                        fbq('trackCustom', 'ScrollDepth_' + m, { 
+                            profundidade: m + '%' 
+                        });
+                        console.log('🎯 [Pixel Funil] Disparou: ScrollDepth_' + m + ' (' + m + '%)');
+                    }
+                }
+            });
+        }
+
+        window.addEventListener('scroll', checkScroll, { passive: true });
+        document.addEventListener('DOMContentLoaded', checkScroll);
+        window.addEventListener('load', checkScroll);
+
+        // 3. Rastreamento quando a pessoa atinge a seção do Formulário de Aplicação (#selecao)
+        if ('IntersectionObserver' in window) {
+            const formSection = document.getElementById('selecao');
+            if (formSection) {
+                let formViewed = false;
+                const observer = new IntersectionObserver(function(entries) {
+                    entries.forEach(function(entry) {
+                        if (entry.isIntersecting && !formViewed) {
+                            formViewed = true;
+                            if (typeof fbq === 'function') {
+                                fbq('trackCustom', 'Visualizou_Formulario_Aplicacao');
+                                console.log('🎯 [Pixel Funil] Disparou: Visualizou_Formulario_Aplicacao');
+                            }
+                        }
+                    });
+                }, { threshold: 0.2 });
+                observer.observe(formSection);
+            }
+        }
+    })();
+    </script>
 
 </body>
 </html>
